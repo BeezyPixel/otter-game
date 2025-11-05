@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Das OTTER-SPIEL</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg1:#1b003a; --bg2:#310e68; --mag:#fe53bb; --cyan:#00f5d4; --pink:#ff2aa3;
+}
+html,body{
+  height:100%;margin:0;
+  font-family:"Press Start 2P",monospace;
+  color:white;
+  background:linear-gradient(180deg,var(--bg1),var(--bg2));
+  overflow:hidden;
+}
+.container{position:relative;min-height:100%;padding:4vmin 3vmin;}
+h1{
+  text-align:center;font-size:clamp(18px,4vw,30px);
+  margin:0 0 10px;
+  text-shadow:0 0 4px var(--mag),0 0 8px var(--mag),0 0 16px var(--cyan);
+}
+.vapor-card{
+  max-width:700px;margin:0 auto;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:14px;
+  box-shadow:0 10px 40px rgba(0,0,0,.4);
+  padding:12px 10px;
+  backdrop-filter:blur(6px);
+}
+/* Otter intro */
+.otter-stage{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:180px;}
+.otter{font-size:36px;transform:scale(0.1);animation:approach 2s ease-in-out forwards,wobble 1s ease-in-out infinite;}
+.speech{
+  opacity:0;background:rgba(254,83,187,.25);
+  border:1px solid rgba(255,255,255,.45);
+  border-radius:10px;padding:6px 10px;font-size:10px;
+  animation:speak .6s ease-out 1s forwards;
+}
+@keyframes approach{0%{transform:scale(0.1);opacity:.6;}60%{transform:scale(2.2);opacity:1;}100%{transform:scale(2);opacity:1;}}
+@keyframes wobble{0%,100%{transform:translateY(0) scale(2);}25%{transform:translateY(-1px) scale(2.02);}75%{transform:translateY(1px) scale(1.98);}}
+@keyframes speak{from{opacity:0;}to{opacity:1;}}
+
+/* Game */
+.game{display:none;flex-direction:column;align-items:center;gap:10px;}
+.hud{
+  display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;
+  font-size:10px; width:100%;
+}
+.pill{padding:6px 10px;border:1px solid rgba(255,255,255,.45);border-radius:999px;background:rgba(255,255,255,.06);}
+
+/* Button row: its own line, centered */
+.btn-row{ display:flex; justify-content:center; width:100%; margin-top:6px; }
+.btn{
+  padding:8px 14px;
+  border:1px solid rgba(255,255,255,.45);
+  border-radius:999px;
+  cursor:pointer;
+  background:linear-gradient(90deg, rgba(255,42,163,.95), rgba(255,42,163,.65));
+  border-color: rgba(255,42,163,.95);
+  box-shadow: 0 0 8px rgba(255,42,163,.7), 0 0 18px rgba(255,42,163,.45), inset 0 0 8px rgba(255,255,255,.15);
+  animation: btn-wobble 1.3s ease-in-out infinite;
+  transition: transform .08s ease, filter .08s ease;
+}
+.btn:active{ transform: translateY(1px) scale(.98); filter: brightness(1.05); }
+@keyframes btn-wobble{
+  0%,100%{ transform: translateY(0) rotate(0deg); }
+  25%{ transform: translateY(-1px) rotate(-1deg); }
+  50%{ transform: translateY(0.5px) rotate(0.8deg); }
+  75%{ transform: translateY(-0.5px) rotate(-0.6deg); }
+}
+.btn[disabled]{ opacity:.6; filter:saturate(.6); animation:none; cursor:not-allowed; }
+
+.stage{position:relative;width:100%;height:200px;border:1px dashed rgba(255,255,255,.2);border-radius:10px;}
+.hats{position:absolute;inset:0;display:flex;justify-content:space-around;align-items:end;padding:0 10px 14px;}
+.hat{font-size:60px;cursor:pointer;transition:transform .5s;}
+.hats.locked .hat{ pointer-events:none; opacity:.9; }
+
+.coin{position:absolute;font-size:50px;left:50%;bottom:24px;transform:translateX(-50%) scale(0);transition:transform .35s;}
+.coin.show{transform:translateX(-50%) scale(1);}
+#msg{text-align:center;font-size:10px;min-height:1.4em;}
+
+/* Crown overlay (pops 0.5s after correct guess) */
+#crownOverlay{
+  position:fixed; inset:0; display:none; align-items:center; justify-content:center;
+  background: radial-gradient(ellipse at center, rgba(255,255,255,.05), rgba(0,0,0,.4));
+  z-index:9999;
+}
+#crownOverlay .crown{
+  font-size:min(40vw, 260px);
+  filter: drop-shadow(0 0 12px rgba(255,215,0,.9)) drop-shadow(0 0 28px rgba(255,215,0,.6));
+  animation: crown-pop .6s ease-out forwards, crown-pulse 1.6s ease-in-out infinite .6s;
+}
+@keyframes crown-pop{
+  0%{ transform: scale(0.1) rotate(-8deg); opacity:.2; }
+  100%{ transform: scale(1) rotate(0deg); opacity:1; }
+}
+@keyframes crown-pulse{
+  0%,100%{ transform: scale(1); }
+  50%{ transform: scale(1.06); }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Das OTTER-SPIEL</h1>
+  <div class="vapor-card">
+    <div class="otter-stage" id="otterStage">
+      <div class="otter" id="otter">🦦</div>
+      <div class="speech" id="speech">Hey!</div>
+    </div>
+
+    <div class="game" id="game">
+      <div class="hud">
+        <div class="pill">Finde die Münze! 🪙</div>
+        <div class="pill" id="score">Punkte: 0</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="shuffleBtn" aria-label="Durchmischen">Mischen</button>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="hats" id="hatsRow">
+          <div class="hat">🎩</div>
+          <div class="hat">🎩</div>
+          <div class="hat">🎩</div>
+        </div>
+        <div class="coin" id="coin">🪙</div>
+      </div>
+      <div id="msg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Crown overlay -->
+<div id="crownOverlay" role="dialog" aria-live="polite" aria-label="Gratulation">
+  <div class="crown">👑</div>
+</div>
+
+<script>
+const gameEl=document.getElementById('game');
+const hatsRow=document.getElementById('hatsRow');
+const hats=[...document.querySelectorAll('.hat')];
+const coin=document.getElementById('coin');
+const msg=document.getElementById('msg');
+const shuffleBtn=document.getElementById('shuffleBtn');
+const scoreEl=document.getElementById('score');
+const crownOverlay=document.getElementById('crownOverlay');
+
+let coinIndex=Math.floor(Math.random()*3);
+let score=0;
+let accepting=false;
+let shuffling=false;
+
+// Show game quickly
+setTimeout(()=>{gameEl.style.display='flex';msg.textContent="Klicke auf Mischen!";},1800);
+
+// Lock/unlock hats
+function setHatsLocked(locked){
+  if(locked){ hatsRow.classList.add('locked'); }
+  else { hatsRow.classList.remove('locked'); }
+}
+
+// Swap animation + DOM reorder
+function swap(i,j,duration=400){
+  return new Promise(res=>{
+    const order=[...hatsRow.children];
+    const a=order[i], b=order[j];
+    a.style.transition=b.style.transition=`transform ${duration}ms ease-in-out`;
+    a.style.transform=`translateX(80px)`;
+    b.style.transform=`translateX(-80px)`;
+    setTimeout(()=>{
+      if(i<j) hatsRow.insertBefore(b,a); else hatsRow.insertBefore(a,b);
+      [...hatsRow.children].forEach(h=>{h.style.transition='none';h.style.transform='';});
+      if(coinIndex===i) coinIndex=j; else if(coinIndex===j) coinIndex=i;
+      res();
+    },duration);
+  });
+}
+
+// Shuffle
+async function shuffle(n=5){
+  if(shuffling) return;
+  shuffling=true;
+  shuffleBtn.disabled=true;
+  accepting=false;
+  setHatsLocked(true);
+  msg.textContent="Mische...";
+  coin.classList.remove('show');
+
+  // randomize start
+  coinIndex=Math.floor(Math.random()*3);
+
+  for(let k=0;k<n;k++){
+    let i=Math.floor(Math.random()*3);
+    let j=Math.floor(Math.random()*3);
+    while(j===i) j=Math.floor(Math.random()*3);
+    await swap(i,j,300+Math.random()*150);
+  }
+  msg.textContent="Unter welchem 🎩 liegt 🪙?";
+  accepting=true;
+  setHatsLocked(false);
+  shuffleBtn.disabled=false;
+  shuffling=false;
+}
+shuffleBtn.onclick=()=>shuffle();
+
+// Guess handling
+hatsRow.onclick=e=>{
+  const hat=e.target.closest('.hat');
+  if(!hat || !accepting) return;
+  accepting=false;
+  setHatsLocked(true);
+
+  const idx=[...hatsRow.children].indexOf(hat);
+  const rect=hat.getBoundingClientRect(), row=hatsRow.getBoundingClientRect();
+  const center=(rect.left-row.left)+rect.width/2;
+  coin.style.left=(center/row.width*100)+"%";
+  if(idx===coinIndex){
+    msg.textContent="Richtig! 🏆 Bitte neu mischen.";
+    coin.textContent="🪙";
+    score++; scoreEl.textContent="Punkte: "+score;
+
+    // Show crown 0.5s after correct guess
+    setTimeout(()=>{
+      crownOverlay.style.display='flex';
+      setTimeout(()=>{ crownOverlay.style.display='none'; }, 1200);
+    }, 500);
+
+  }else{
+    msg.textContent="Leider falsch ❌ Bitte neu mischen.";
+    coin.textContent="❌";
+  }
+  coin.classList.add('show');
+};
+
+// Keyboard support
+hats.forEach(h=>{
+  h.setAttribute('tabindex','0');
+  h.addEventListener('keydown',ev=>{
+    if((ev.key==='Enter'||ev.key===' ') && accepting){
+      ev.preventDefault(); h.click();
+    }
+  });
+});
+</script>
+</body>
+</html>
